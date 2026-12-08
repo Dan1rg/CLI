@@ -1,0 +1,162 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+)
+
+type Status string
+
+const (
+	StatusTodo       Status = "todo"
+	StatusInProgress Status = "in-progress"
+	StatusDone       Status = "done"
+)
+
+type Task struct {
+	ID          int    `json:"id"`
+	Description string `json:"description"`
+	Status      Status `json:"status"`
+	CreatedAt   string `json:"createdAt"`
+	UpdatedAt   string `json:"updatedAt"`
+}
+
+var (
+	ErrTaskNotFound     = errors.New("tarea no encontrada")
+	ErrEmptyDescription = errors.New("la descripción no puede estar vacía")
+	ErrInvalidStatus    = errors.New("estado inválido")
+	ErrInvalidID        = errors.New("el id debe ser un entero positivo")
+)
+
+func newTimestamp() string {
+	return time.Now().UTC().Format(time.RFC3339)
+}
+
+func nextID(tasks []Task) int {
+	maxID := 0
+	for _, t := range tasks {
+		if t.ID > maxID {
+			maxID = t.ID
+		}
+	}
+	return maxID + 1
+}
+
+func findTaskIndex(tasks []Task, id int) int {
+	for i, t := range tasks {
+		if t.ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
+func isValidStatus(s Status) bool {
+	switch s {
+	case StatusTodo, StatusInProgress, StatusDone:
+		return true
+	default:
+		return false
+	}
+}
+
+func ParseStatus(raw string) (Status, error) {
+	s := Status(strings.ToLower(strings.TrimSpace(raw)))
+	if !isValidStatus(s) {
+		return "", fmt.Errorf("%w: %q (válidos: todo, in-progress, done)", ErrInvalidStatus, raw)
+	}
+	return s, nil
+}
+
+func CreateTask(tasks []Task, description string) (Task, []Task, error) {
+	desc := strings.TrimSpace(description)
+	if desc == "" {
+		return Task{}, tasks, ErrEmptyDescription
+	}
+
+	now := newTimestamp()
+	task := Task{
+		ID:          nextID(tasks),
+		Description: desc,
+		Status:      StatusTodo,
+		CreatedAt:   now,
+		UpdatedAt:   now,
+	}
+	tasks = append(tasks, task)
+	return task, tasks, nil
+}
+
+func UpdateTask(tasks []Task, id int, description string) ([]Task, error) {
+	if id <= 0 {
+		return tasks, fmt.Errorf("%w: %d", ErrInvalidID, id)
+	}
+	desc := strings.TrimSpace(description)
+	if desc == "" {
+		return tasks, ErrEmptyDescription
+	}
+
+	idx := findTaskIndex(tasks, id)
+	if idx == -1 {
+		return tasks, fmt.Errorf("%w: id %d", ErrTaskNotFound, id)
+	}
+
+	tasks[idx].Description = desc
+	tasks[idx].UpdatedAt = newTimestamp()
+	return tasks, nil
+}
+
+func DeleteTask(tasks []Task, id int) ([]Task, error) {
+	if id <= 0 {
+		return tasks, fmt.Errorf("%w: %d", ErrInvalidID, id)
+	}
+	idx := findTaskIndex(tasks, id)
+	if idx == -1 {
+		return tasks, fmt.Errorf("%w: id %d", ErrTaskNotFound, id)
+	}
+	return append(tasks[:idx], tasks[idx+1:]...), nil
+}
+
+func MarkTask(tasks []Task, id int, status Status) ([]Task, error) {
+	if id <= 0 {
+		return tasks, fmt.Errorf("%w: %d", ErrInvalidID, id)
+	}
+	if !isValidStatus(status) {
+		return tasks, fmt.Errorf("%w: %q", ErrInvalidStatus, status)
+	}
+	idx := findTaskIndex(tasks, id)
+	if idx == -1 {
+		return tasks, fmt.Errorf("%w: id %d", ErrTaskNotFound, id)
+	}
+	tasks[idx].Status = status
+	tasks[idx].UpdatedAt = newTimestamp()
+	return tasks, nil
+}
+
+func MarkInProgress(tasks []Task, id int) ([]Task, error) {
+	return MarkTask(tasks, id, StatusInProgress)
+}
+
+func MarkDone(tasks []Task, id int) ([]Task, error) {
+	return MarkTask(tasks, id, StatusDone)
+}
+
+func FilterTasks(tasks []Task, status Status) ([]Task, error) {
+	if status == "" {
+		out := make([]Task, len(tasks))
+		copy(out, tasks)
+		return out, nil
+	}
+	if !isValidStatus(status) {
+		return nil, fmt.Errorf("%w: %q", ErrInvalidStatus, status)
+	}
+
+	out := make([]Task, 0)
+	for _, t := range tasks {
+		if t.Status == status {
+			out = append(out, t)
+		}
+	}
+	return out, nil
+}
