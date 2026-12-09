@@ -301,6 +301,19 @@ func loadTasks(path string) ([]Task, error) {
 		}
 		return nil, fmt.Errorf("error leyendo %s: %w", path, err)
 	}
+if len(strings.TrimSpace(string(data))) == 0 {
+		return []Task{}, nil
+	}
+
+	var tasks []Task
+	if err := json.Unmarshal(data, &tasks); err != nil {
+		return nil, fmt.Errorf("error parseando JSON en %s: %w", path, err)
+	}
+	if tasks == nil {
+		tasks = []Task{}
+	}
+	return tasks, nil
+}
 
 func main(){
 	
