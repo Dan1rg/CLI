@@ -164,10 +164,28 @@ func FilterTasks(tasks []Task, status Status) ([]Task, error) {
 
 type CommandName string
 
-const()
+const(
 	CmdAdd				CommandName = "add"
 	CmdUpdate			CommandName = "update"
 	CmdDelete			CommandName = "delete"
 	CmdMarkInProgress	CommandName = "mark-in-progress"
 	CmdMarkDone 		CommandName = "mark-done"
 	CmdList				CommandName = "list"
+)
+
+type Command Struct{
+	Name 		CommandName
+	ID			int
+	Description string
+	Status		Status
+}
+
+func ParseCLIArgs(args []string) (Command, error){
+	if len(args) == 0 {
+		
+	}
+}
+
+
+
+	
