@@ -182,7 +182,7 @@ type Command Struct{
 
 func ParseCLIArgs(args []string) (Command, error){
 	if len(args) == 0 {
-		
+		return Command{}, fmt.Errorf("debes indicar un comando: add")
 	}
 }
 
