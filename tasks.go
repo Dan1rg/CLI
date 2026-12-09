@@ -219,3 +219,49 @@ case CmdUpdate:
 			ID:          id,
 			Description: desc,
 		}, nil
+
+		case CmdDelete:
+		if len(rest) != 1 {
+			return Command{}, fmt.Errorf("uso: delete <id>")
+		}
+		id, err := parsePositiveID(rest[0])
+		if err != nil {
+			return Command{}, err
+		}
+		return Command{
+			Name: CmdDelete,
+			ID:   id,
+		}, nil
+
+	case CmdMarkInProgress:
+		if len(rest) != 1 {
+			return Command{}, fmt.Errorf("uso: mark-in-progress <id>")
+		}
+		id, err := parsePositiveID(rest[0])
+		if err != nil {
+			return Command{}, err
+		}
+		return Command{
+			Name: CmdMarkInProgress,
+			ID:   id,
+		}, nil
+
+	case CmdMarkDone:
+		if len(rest) != 1 {
+			return Command{}, fmt.Errorf("uso: mark-done <id>")
+		}
+		id, err := parsePositiveID(rest[0])
+		if err != nil {
+			return Command{}, err
+		}
+		return Command{
+			Name: CmdMarkDone,
+			ID:   id,
+		}, nil
+		case CmdList:
+		if len(rest) == 0 {
+			return Command{
+				Name:   CmdList,
+				Status: "", // Tu FilterTasks devuelve todas las tareas cuando status == ""
+			}, nil
+			
