@@ -202,3 +202,20 @@ subcmd := strings.ToLower(strings.TrimSpace(args[0]))
 			Name:        CmdAdd,
 			Description: desc,
 		}, nil
+case CmdUpdate:
+		if len(rest) != 2 {
+			return Command{}, fmt.Errorf("uso: update <id> \"<descripción>\"")
+		}
+		id, err := parsePositiveID(rest[0])
+		if err != nil {
+			return Command{}, err
+		}
+		desc := strings.TrimSpace(rest[1])
+		if desc == "" {
+			return Command{}, ErrEmptyDescription
+		}
+		return Command{
+			Name:        CmdUpdate,
+			ID:          id,
+			Description: desc,
+		}, nil
