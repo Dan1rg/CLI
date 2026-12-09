@@ -397,3 +397,24 @@ func main(){
 			os.Exit(1)
 		}
 		fmt.Printf("Task marked as in-progress (ID: %d)\n", cmd.ID)
+	case CmdMarkDone:
+		updatedTasks, err := MarkDone(tasks, cmd.ID)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		if err := saveTasks(defaultTasksFile, updatedTasks); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Task marked as done (ID: %d)\n", cmd.ID)
+
+	case CmdList:
+		filtered, err := FilterTasks(tasks, cmd.Status)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		printTasks(filtered)
+	}
+}
