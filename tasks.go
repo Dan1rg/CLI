@@ -351,4 +351,27 @@ func main(){
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
-}
+	switch cmd.Name {
+	case CmdAdd:
+		created, updatedTasks, err := CreateTask(tasks, cmd.Description)
+		if err != nil {
+			fmt.Println(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		if err := saveTasks(defaultTasksFile, updatedTasks); err != nil {
+			fmt.Println(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Task added successfully (ID: %d)\n", created.ID)
+	}
+	case CmdUpdate:
+		updatedTasks, err := UpdateTask(tasks, cmd.ID, cmd.Description)
+		if err != nil {
+			fmt.Println(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		if err := saveTasks(defaultTasksFile, updatedTasks); err != nil {
+			fmt.Println(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Task updated successfully (ID: %d)\n", cmd.ID)
