@@ -264,4 +264,15 @@ case CmdUpdate:
 				Name:   CmdList,
 				Status: "", // Tu FilterTasks devuelve todas las tareas cuando status == ""
 			}, nil
-			
+		}
+		if len(rest) == 1 {
+			status, err := ParseStatus(rest[0]) // Reutiliza directamente tu función de tasks.go
+			if err != nil {
+				return Command{}, err
+			}
+			return Command{
+				Name:   CmdList,
+				Status: status,
+			}, nil
+		}
+		return Command{}, fmt.Errorf("uso: list [todo|in-progress|done]")
