@@ -173,7 +173,7 @@ const(
 	CmdList				CommandName = "list"
 )
 
-type Command Struct{
+type Command struct{
 	Name 		CommandName
 	ID			int
 	Description string
@@ -289,4 +289,8 @@ func parsePositiveID(raw string) (int, error) {
 		return 0, fmt.Errorf("%w: %q", ErrInvalidID, raw)
 	}
 	return id, nil
+}
+
+func main(){
+	
 }
