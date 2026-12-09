@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -184,7 +186,6 @@ func ParseCLIArgs(args []string) (Command, error){
 	if len(args) == 0 {
 		return Command{}, fmt.Errorf("debes indicar un comando: add update, delete, mark-in-progress, mark-done, list")
 	}
-}
 
 subcmd := strings.ToLower(strings.TrimSpace(args[0]))
 	rest := args[1:]
@@ -290,6 +291,16 @@ func parsePositiveID(raw string) (int, error) {
 	}
 	return id, nil
 }
+
+const defaultTasksFile = "tasks.json"
+func loadTasks(path string) ([]Task, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return []Task{}, nil
+		}
+		return nil, fmt.Errorf("error leyendo %s: %w", path, err)
+	}
 
 func main(){
 	
