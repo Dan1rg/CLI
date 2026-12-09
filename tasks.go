@@ -276,3 +276,17 @@ case CmdUpdate:
 			}, nil
 		}
 		return Command{}, fmt.Errorf("uso: list [todo|in-progress|done]")
+		
+		default:
+		return Command{}, fmt.Errorf("comando desconocido %q (válidos: add, update, delete, mark-in-progress, mark-done, list)", subcmd)
+	}
+}
+
+func parsePositiveID(raw string) (int, error) {
+	trimmed := strings.TrimSpace(raw)
+	id, err := strconv.Atoi(trimmed)
+	if err != nil || id <= 0 {
+		return 0, fmt.Errorf("%w: %q", ErrInvalidID, raw)
+	}
+	return id, nil
+}
