@@ -194,6 +194,11 @@ subcmd := strings.ToLower(strings.TrimSpace(args[0]))
 		if len(rest) != 1 {
 			return Command{}, fmt.Errorf("uso: add \"<descripción>\"")
 		}
-
-
-	
+		desc := strings.TrimSpace(rest[0])
+		if desc == "" {
+			return Command{}, ErrEmptyDescription
+		}
+		return Command{
+			Name:        CmdAdd,
+			Description: desc,
+		}, nil
