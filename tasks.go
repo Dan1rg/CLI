@@ -375,3 +375,14 @@ func main(){
 			os.Exit(1)
 		}
 		fmt.Printf("Task updated successfully (ID: %d)\n", cmd.ID)
+	case CmdDelete:
+		updatedTasks, err := DeleteTask(tasks, cmd.ID)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		if err := saveTasks(defaultTasksFile, updatedTasks); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Task deleted successfully (ID: %d)\n", cmd.ID)
