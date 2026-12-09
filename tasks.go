@@ -315,6 +315,20 @@ if len(strings.TrimSpace(string(data))) == 0 {
 	return tasks, nil
 }
 
+func saveTasks(path string, tasks []Task) error {
+	if tasks == nil {
+		tasks = []Task{}
+	}
+	data, err := json.MarshalIndent(tasks, "", "  ")
+	if err != nil {
+		return fmt.Errorf("error serializando tareas a JSON: %w", err)
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		return fmt.Errorf("error guardando %s: %w", path, err)
+	}
+	return nil
+}
+
 func main(){
 	
 }
