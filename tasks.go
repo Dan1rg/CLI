@@ -329,6 +329,21 @@ func saveTasks(path string, tasks []Task) error {
 	return nil
 }
 
+func printTasks(tasks []Task) {
+	if len(tasks) == 0 {
+		fmt.Println("No tasks found.")
+		return
+	}
+	for _, t := range tasks {
+		fmt.Printf("[%d] %s | status: %s | createdAt: %s | updatedAt: %s\n",
+			t.ID, t.Description, t.Status, t.CreatedAt, t.UpdatedAt)
+	}
+}
+
 func main(){
-	
+	cmd, err := ParseCLIArgs(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		os.Exit(1)
+	}
 }
