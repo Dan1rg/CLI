@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"strconv"
 )
 
 type Status string
@@ -160,3 +161,13 @@ func FilterTasks(tasks []Task, status Status) ([]Task, error) {
 	}
 	return out, nil
 }
+
+type CommandName string
+
+const()
+	CmdAdd				CommandName = "add"
+	CmdUpdate			CommandName = "update"
+	CmdDelete			CommandName = "delete"
+	CmdMarkInProgress	CommandName = "mark-in-progress"
+	CmdMarkDone 		CommandName = "mark-done"
+	CmdList				CommandName = "list"
