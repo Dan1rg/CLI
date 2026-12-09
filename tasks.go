@@ -186,6 +186,14 @@ func ParseCLIArgs(args []string) (Command, error){
 	}
 }
 
+subcmd := strings.ToLower(strings.TrimSpace(args[0]))
+	rest := args[1:]
+
+	switch CommandName(subcmd) {
+	case CmdAdd:
+		if len(rest) != 1 {
+			return Command{}, fmt.Errorf("uso: add \"<descripción>\"")
+		}
 
 
 	
