@@ -386,3 +386,14 @@ func main(){
 			os.Exit(1)
 		}
 		fmt.Printf("Task deleted successfully (ID: %d)\n", cmd.ID)
+	case CmdMarkInProgress:
+		updatedTasks, err := MarkInProgress(tasks, cmd.ID)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		if err := saveTasks(defaultTasksFile, updatedTasks); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Task marked as in-progress (ID: %d)\n", cmd.ID)
