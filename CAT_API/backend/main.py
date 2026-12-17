@@ -42,3 +42,11 @@ def register(credenciales: UsuarioCredenciales):
                 "cat_image_url": "https://http.cat/409.jpg",
             },
         )
+
+usuarios_db[email] = hashear_password(credenciales.password)
+    return {
+        "mensaje": "Usuario registrado correctamente.",
+        "status_code": 201,
+        "cat_image_url": "https://http.cat/201.jpg",
+    }
+
