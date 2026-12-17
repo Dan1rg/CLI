@@ -32,3 +32,13 @@ async def manejar_error_validacion(request: Request, exc: RequestValidationError
 @app.post("/register", status_code=201)
 def register(credenciales: UsuarioCredenciales):
     email = credenciales.email.strip().lower()
+
+ if email in usuarios_db:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "mensaje": "Ese correo ya está registrado.",
+                "status_code": 409,
+                "cat_image_url": "https://http.cat/409.jpg",
+            },
+        )
