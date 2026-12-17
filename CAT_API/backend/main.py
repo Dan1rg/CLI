@@ -16,3 +16,15 @@ app.add_middleware(
 )
 
 usuarios_db: dict[str, str] = {}
+
+@app.exception_handler(RequestValidationError)
+async def manejar_error_validacion(request: Request, exc: RequestValidationError):
+    mensajes = [err["msg"].replace("Value error, ", "") for err in exc.errors()]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "mensaje": " ".join(mensajes),
+            "status_code": 422,
+            "cat_image_url": "https://http.cat/422.jpg",
+        },
+    )
