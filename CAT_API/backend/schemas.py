@@ -22,3 +22,16 @@ class UsuarioCredenciales(BaseModel):
             errores.append("incluir un signo especial")
         if any(c.isspace() for c in valor):
             errores.append("no tener espacios")
+        
+        if errores:
+            raise ValueError(f"La contraseña debe: {', '.join(errores)}.")
+
+        return valor
+
+
+class LoginResponse(BaseModel):
+    mensaje: str
+    status_code: int
+    cat_image_url: str
+    access_token: str
+    token_type: str = "bearer"
