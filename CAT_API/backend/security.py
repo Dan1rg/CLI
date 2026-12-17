@@ -1,14 +1,17 @@
 import os
 from datetime import datetime, timedelta, timezone
+
 import bcrypt
 import jwt
 from dotenv import load_dotenv
+from fastapi import HTTPException
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("SECRET_KEY", "cambia-esta-clave-en-tu-env")
+SECRET_KEY = os.getenv("SECRET_KEY", "cambia-esta-clave-en-tu-env-por-una-mas-larga-y-segura")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
 
 def hashear_password(password: str) -> str:
     salt = bcrypt.gensalt()
@@ -16,11 +19,14 @@ def hashear_password(password: str) -> str:
 
 
 def verificar_password(password_plano: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(
-        password_plano.encode("utf-8"),
-        password_hash.encode("utf-8"),
-   
- )
+    try:
+        return bcrypt.checkpw(
+            password_plano.encode("utf-8"),
+            password_hash.encode("utf-8"),
+        )
+    except ValueError:
+        # bcrypt lanza ValueError si la contraseña supera los 72 bytes.
+        return False
 
 
 def crear_access_token(data: dict) -> str:
@@ -28,3 +34,21 @@ def crear_access_token(data: dict) -> str:
     expiracion = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload["exp"] = expiracion
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def decodificar_access_token(token: str) -> dict:
+    """Valida la firma y la expiración del JWT y devuelve su payload."""
+    try:
+        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=401,
+            detail="Tu sesión expiró. Inicia sesión nuevamente.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except jwt.InvalidTokenError:
+        raise HTTPException(
+            status_code=401,
+            detail="Token de acceso inválido.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
