@@ -50,3 +50,25 @@ usuarios_db[email] = hashear_password(credenciales.password)
         "cat_image_url": "https://http.cat/201.jpg",
     }
 
+@app.post("/login", response_model=LoginResponse)
+def login(credenciales: UsuarioCredenciales):
+    email = credenciales.email.strip().lower()
+    password_hash = usuarios_db.get(email)
+
+    if not password_hash or not verificar_password(credenciales.password, password_hash):
+        return JSONResponse(
+            status_code=401,
+            content={
+                "mensaje": "Correo o contraseña incorrectos.",
+                "status_code": 401,
+                "cat_image_url": "https://http.cat/401.jpg",
+            },
+        )
+
+    token = crear_access_token({"sub": email})
+    return LoginResponse(
+        mensaje="Inicio de sesión exitoso.",
+        status_code=200,
+        cat_image_url="https://http.cat/200.jpg",
+        access_token=token,
+    )
