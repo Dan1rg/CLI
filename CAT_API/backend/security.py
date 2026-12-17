@@ -20,3 +20,11 @@ def verificar_password(password_plano: str, password_hash: str) -> bool:
         password_plano.encode("utf-8"),
         password_hash.encode("utf-8"),
    
+ )
+
+
+def crear_access_token(data: dict) -> str:
+    payload = data.copy()
+    expiracion = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    payload["exp"] = expiracion
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
