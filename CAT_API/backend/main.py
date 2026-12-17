@@ -28,3 +28,7 @@ async def manejar_error_validacion(request: Request, exc: RequestValidationError
             "cat_image_url": "https://http.cat/422.jpg",
         },
     )
+
+@app.post("/register", status_code=201)
+def register(credenciales: UsuarioCredenciales):
+    email = credenciales.email.strip().lower()
