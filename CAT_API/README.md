@@ -4,6 +4,12 @@ Aplicación web con registro e inicio de sesión (FastAPI + JWT) y una vista
 principal post-login que consume **The Cat API** e incluye un **buscador
 funcional en tiempo real**.
 
+La pantalla de inicio de sesión incorpora un slideshow decorativo con fotos
+reales de razas de The Cat API (Persa, Korat, Dragon Li, Van turco, Somalí y
+Bobtail de las Kuriles), con transiciones suaves entre imágenes y sus datos de
+origen. En móvil se muestra como banner superior y respeta la preferencia
+`prefers-reduced-motion`.
+
 ## Estructura
 
 ```
