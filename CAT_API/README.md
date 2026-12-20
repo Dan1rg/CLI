@@ -10,6 +10,14 @@ Bobtail de las Kuriles), con transiciones suaves entre imágenes y sus datos de
 origen. En móvil se muestra como banner superior y respeta la preferencia
 `prefers-reduced-motion`.
 
+Tras iniciar sesión, la vista principal abre con una portada (hero) de pantalla
+completa en tonos ciruela, naranja y crema: titular, descripción del proyecto,
+botones de acción, una foto de gato destacada con burbujas gatunas («¡Miau!»,
+«Miau miau~», «Prrr…») e indicador para deslizar. El buscador en tiempo real y
+el catálogo de razas quedan debajo y aparecen al hacer scroll, en un panel
+ciruela y tarjetas crema que retoman la paleta, la tipografía Fraunces y las
+proporciones del hero.
+
 ## Estructura
 
 ```
