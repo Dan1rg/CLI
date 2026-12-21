@@ -89,7 +89,7 @@ mantienen el formato `{ "mensaje", "status_code", "cat_image_url" }`.
 6. La interfaz muestra spinner, resumen de coincidencias, estado vacío,
    estado de error con botón de reintento y tarjetas con imagen, origen,
    temperamento, descripción y datos de la raza. Las razas sin foto en The Cat
-   API usan una imagen de respaldo de Cataas.
+   API muestran un marcador con el mensaje «No hay imagen descriptiva disponible».
 
 Ejemplos para probar:
 

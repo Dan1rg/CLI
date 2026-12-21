@@ -17,7 +17,6 @@ CAT_API_BASE_URL = "https://api.thecatapi.com/v1"
 CAT_API_KEY = os.getenv("CAT_API_KEY", "DEMO-API-KEY")
 TIMEOUT_SEGUNDOS = 10.0
 CACHE_TTL_SEGUNDOS = 600
-IMAGEN_FALLBACK = "https://cataas.com/cat?width=480&height=360"
 
 _cache_razas: dict = {"datos": None, "expira": 0.0}
 
@@ -338,16 +337,16 @@ def _puntuar_raza(raza: dict, grupos: list[list[str]]) -> int:
 def _normalizar_raza(raza: dict) -> dict:
     peso = raza.get("weight") if isinstance(raza.get("weight"), dict) else {}
     imagen = raza.get("image") if isinstance(raza.get("image"), dict) else {}
+    raza_id = str(raza.get("id") or "")
 
     url_imagen = imagen.get("url")
     if not url_imagen and raza.get("reference_image_id"):
         url_imagen = f"https://cdn2.thecatapi.com/images/{raza['reference_image_id']}.jpg"
-    if not url_imagen:
-        # Algunas razas poco conocidas no tienen foto en The Cat API.
-        url_imagen = IMAGEN_FALLBACK
+    # Algunas razas poco conocidas no tienen foto en The Cat API: se deja en
+    # None para que el frontend muestre "No hay imagen descriptiva disponible".
 
     publico = {
-        "id": str(raza.get("id") or ""),
+        "id": raza_id,
         "nombre": raza.get("name") or "Raza sin nombre",
         "origen": raza.get("origin") or "Origen desconocido",
         "temperamento": raza.get("temperament") or "Sin temperamento registrado",
@@ -428,8 +427,7 @@ async def obtener_catalogo(forzar_recarga: bool = False) -> list[dict]:
     for raza in catalogo:
         existente = unicas.get(raza["_nombre"])
         if existente is None or (
-            existente["imagen_url"] == IMAGEN_FALLBACK
-            and raza["imagen_url"] != IMAGEN_FALLBACK
+            not existente["imagen_url"] and raza["imagen_url"]
         ):
             unicas[raza["_nombre"]] = raza
     catalogo = list(unicas.values())

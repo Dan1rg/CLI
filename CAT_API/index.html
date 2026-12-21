@@ -1002,10 +1002,24 @@
 
     .raza-imagen-ausente {
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: clamp(2.2rem, 3vw, 4rem);
+      gap: 0.35em;
+      padding: 1rem;
+      text-align: center;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(0.95rem, min(1.15vw, 1.8vh), 1.35rem);
+      font-weight: 700;
+      line-height: 1.25;
+      color: #7a4a63;
       background: linear-gradient(135deg, #fff7ef, #f3e2d3);
+    }
+    .tarjeta-raza:hover .raza-imagen-ausente { transform: none; }
+
+    .raza-imagen-ausente .raza-imagen-icono {
+      font-size: clamp(2rem, 2.6vw, 3.4rem);
+      line-height: 1;
     }
 
     .raza-origen {
@@ -1624,7 +1638,7 @@
           <section id="grid-razas" class="grid-razas" aria-live="polite"
                    aria-label="Resultados de razas de gatos"></section>
 
-          <p class="pie">Datos proporcionados por The Cat API (thecatapi.com) · Imagen de respaldo: Cataas</p>
+          <p class="pie">Datos proporcionados por The Cat API (thecatapi.com)</p>
         </section>
       </div>
     </main>
@@ -1644,7 +1658,6 @@
     const CLAVE_TOKEN = "access_token";
     const LIMITE_RESULTADOS = 12;
     const RETARDO_BUSQUEDA_MS = 250;
-    const URL_IMAGEN_FALLBACK = "https://cataas.com/cat?width=480&height=360";
     const INTERVALO_SLIDE_MS = 6000;
 
     // Imágenes reales de razas (The Cat API) para el slideshow decorativo del login.
@@ -2230,34 +2243,46 @@
       lista.appendChild(contenedor);
     }
 
+    function crearMarcadorImagen(raza) {
+      const marcador = document.createElement("div");
+      marcador.className = "raza-imagen raza-imagen-ausente";
+      marcador.setAttribute("role", "img");
+      marcador.setAttribute("aria-label", `No hay imagen descriptiva disponible para ${raza.nombre}`);
+
+      const icono = document.createElement("span");
+      icono.className = "raza-imagen-icono";
+      icono.setAttribute("aria-hidden", "true");
+      icono.textContent = "🐾";
+
+      const texto = document.createElement("span");
+      texto.textContent = "No hay imagen descriptiva disponible";
+
+      marcador.append(icono, texto);
+      return marcador;
+    }
+
     function crearTarjetaRaza(raza) {
       const tarjeta = document.createElement("article");
       tarjeta.className = "tarjeta-raza";
 
-      // Imagen con doble respaldo: Cataas y, si falla, un marcador.
+      // Imagen de la raza o marcador "No hay imagen descriptiva disponible".
       const contenedorImagen = document.createElement("div");
       contenedorImagen.className = "raza-imagen-contenedor";
 
-      const imagen = document.createElement("img");
-      imagen.className = "raza-imagen";
-      imagen.loading = "lazy";
-      imagen.decoding = "async";
-      imagen.alt = `Gato de raza ${raza.nombre}`;
-      imagen.src = raza.imagen_url || URL_IMAGEN_FALLBACK;
-      imagen.addEventListener("error", () => {
-        if (!imagen.dataset.reintento) {
-          imagen.dataset.reintento = "1";
-          imagen.src = URL_IMAGEN_FALLBACK;
-          return;
-        }
-        const reemplazo = document.createElement("div");
-        reemplazo.className = "raza-imagen raza-imagen-ausente";
-        reemplazo.textContent = "🐾";
-        reemplazo.setAttribute("role", "img");
-        reemplazo.setAttribute("aria-label", `Sin imagen disponible para ${raza.nombre}`);
-        imagen.replaceWith(reemplazo);
-      });
-      contenedorImagen.appendChild(imagen);
+      if (raza.imagen_url) {
+        const imagen = document.createElement("img");
+        imagen.className = "raza-imagen";
+        imagen.loading = "lazy";
+        imagen.decoding = "async";
+        imagen.alt = `Gato de raza ${raza.nombre}`;
+        imagen.addEventListener("error", () => {
+          imagen.replaceWith(crearMarcadorImagen(raza));
+        });
+        imagen.src = raza.imagen_url;
+        contenedorImagen.appendChild(imagen);
+      } else {
+        contenedorImagen.appendChild(crearMarcadorImagen(raza));
+      }
 
       if (raza.origen) {
         const origen = document.createElement("span");

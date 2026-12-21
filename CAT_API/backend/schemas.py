@@ -127,7 +127,7 @@ class RazaGato(BaseModel):
     esperanza_vida: str
     grupo: str
     peso_metrico: Optional[str] = None
-    imagen_url: str
+    imagen_url: Optional[str] = None
     wikipedia_url: Optional[str] = None
 
 
