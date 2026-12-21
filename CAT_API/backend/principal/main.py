@@ -8,8 +8,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from cat_api import ErrorCatAPI, buscar_razas, listar_razas
-from schemas import (
+
+from CAT_API.backend.servicios.cat_api import ErrorCatAPI, buscar_razas, listar_razas
+from CAT_API.backend.schemas.schemas import (
     BusquedaRazasResponse,
     ListaRazasResponse,
     LoginResponse,
@@ -18,7 +19,7 @@ from schemas import (
     UsuarioPublico,
     UsuarioRegistro,
 )
-from security import (
+from CAT_API.backend.core.security import (
     crear_access_token,
     decodificar_access_token,
     hashear_password,
