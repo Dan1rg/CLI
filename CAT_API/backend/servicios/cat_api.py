@@ -29,6 +29,26 @@ class ErrorCatAPI(Exception):
         self.status_code = status_code
 
 
+# Textos por defecto según el idioma cuando la API externa omite algún campo.
+_DEFAULTS = {
+    "es": {
+        "nombre": "Raza sin nombre",
+        "origen": "Origen desconocido",
+        "temperamento": "Sin temperamento registrado",
+        "descripcion": "Sin descripción disponible.",
+        "esperanza_vida": "Sin datos",
+        "grupo": "Sin clasificar",
+    },
+    "en": {
+        "nombre": "Unnamed breed",
+        "origen": "Unknown origin",
+        "temperamento": "No temperament recorded",
+        "descripcion": "No description available.",
+        "esperanza_vida": "No data",
+        "grupo": "Unclassified",
+    },
+}
+
 # Palabras vacías que no aportan a la búsqueda (el usuario suele escribir
 # "gato persa" o "razas de Egipto").
 _PALABRAS_VACIAS = {
@@ -343,16 +363,16 @@ def _normalizar_raza(raza: dict) -> dict:
     if not url_imagen and raza.get("reference_image_id"):
         url_imagen = f"https://cdn2.thecatapi.com/images/{raza['reference_image_id']}.jpg"
     # Algunas razas poco conocidas no tienen foto en The Cat API: se deja en
-    # None para que el frontend muestre "No hay imagen descriptiva disponible".
+    # None para que el frontend muestre el marcador de imagen no disponible.
 
     publico = {
         "id": raza_id,
-        "nombre": raza.get("name") or "Raza sin nombre",
-        "origen": raza.get("origin") or "Origen desconocido",
-        "temperamento": raza.get("temperament") or "Sin temperamento registrado",
-        "descripcion": raza.get("description") or "Sin descripción disponible.",
-        "esperanza_vida": raza.get("life_span") or "Sin datos",
-        "grupo": raza.get("breed_group") or "Sin clasificar",
+        "nombre": raza.get("name") or None,
+        "origen": raza.get("origin") or None,
+        "temperamento": raza.get("temperament") or None,
+        "descripcion": raza.get("description") or None,
+        "esperanza_vida": raza.get("life_span") or None,
+        "grupo": raza.get("breed_group") or None,
         "peso_metrico": peso.get("metric"),
         "imagen_url": url_imagen,
         "wikipedia_url": raza.get("wikipedia_url") or None,
@@ -370,7 +390,23 @@ def _normalizar_raza(raza: dict) -> dict:
     }
 
 
-async def _solicitar_cat_api(ruta: str, params: dict | None = None):
+def _aplicar_defaults(raza: dict, lang: str = "es") -> dict:
+    """Rellena campos vacíos con textos por defecto en el idioma solicitado."""
+    idioma = "en" if lang == "en" else "es"
+    defaults = _DEFAULTS[idioma]
+    return {
+        **raza,
+        "nombre": raza["nombre"] or defaults["nombre"],
+        "origen": raza["origen"] or defaults["origen"],
+        "temperamento": raza["temperamento"] or defaults["temperamento"],
+        "descripcion": raza["descripcion"] or defaults["descripcion"],
+        "esperanza_vida": raza["esperanza_vida"] or defaults["esperanza_vida"],
+        "grupo": raza["grupo"] or defaults["grupo"],
+    }
+
+
+async def _solicitar_cat_api(ruta: str, params: dict | None = None, lang: str = "es"):
+    es_en = lang == "en"
     headers = {"x-api-key": CAT_API_KEY} if CAT_API_KEY else {}
 
     try:
@@ -382,36 +418,51 @@ async def _solicitar_cat_api(ruta: str, params: dict | None = None):
             respuesta = await cliente.get(ruta, params=params)
     except httpx.TimeoutException as exc:
         raise ErrorCatAPI(
-            "The Cat API tardó demasiado en responder. Intenta de nuevo.",
+            "The Cat API took too long to respond. Please try again."
+            if es_en
+            else "The Cat API tardó demasiado en responder. Intenta de nuevo.",
             status_code=504,
         ) from exc
     except httpx.HTTPError as exc:
         raise ErrorCatAPI(
-            "No se pudo conectar con The Cat API. Revisa tu conexión a internet.",
+            "Could not connect to The Cat API. Check your internet connection."
+            if es_en
+            else "No se pudo conectar con The Cat API. Revisa tu conexión a internet.",
         ) from exc
 
     if respuesta.status_code >= 400:
         raise ErrorCatAPI(
-            f"The Cat API respondió con un error ({respuesta.status_code}). Intenta más tarde.",
+            f"The Cat API responded with an error ({respuesta.status_code}). Try again later."
+            if es_en
+            else f"The Cat API respondió con un error ({respuesta.status_code}). Intenta más tarde.",
         )
 
     try:
         return respuesta.json()
     except ValueError as exc:
-        raise ErrorCatAPI("The Cat API devolvió una respuesta inválida.") from exc
+        raise ErrorCatAPI(
+            "The Cat API returned an invalid response."
+            if es_en
+            else "The Cat API devolvió una respuesta inválida."
+        ) from exc
 
 
-async def obtener_catalogo(forzar_recarga: bool = False) -> list[dict]:
+async def obtener_catalogo(forzar_recarga: bool = False, lang: str = "es") -> list[dict]:
     """Devuelve las razas normalizadas (con caché de CACHE_TTL_SEGUNDOS)."""
+    es_en = lang == "en"
     ahora = time.monotonic()
     datos = _cache_razas["datos"]
 
     if not forzar_recarga and datos is not None and ahora < _cache_razas["expira"]:
         return datos
 
-    brutos = await _solicitar_cat_api("/breeds")
+    brutos = await _solicitar_cat_api("/breeds", lang=lang)
     if not isinstance(brutos, list):
-        raise ErrorCatAPI("The Cat API devolvió un formato inesperado al listar las razas.")
+        raise ErrorCatAPI(
+            "The Cat API returned an unexpected format while listing breeds."
+            if es_en
+            else "The Cat API devolvió un formato inesperado al listar las razas."
+        )
 
     catalogo = [
         _normalizar_raza(raza)
@@ -419,7 +470,11 @@ async def obtener_catalogo(forzar_recarga: bool = False) -> list[dict]:
         if isinstance(raza, dict) and raza.get("id")
     ]
     if not catalogo:
-        raise ErrorCatAPI("The Cat API no devolvió razas disponibles.")
+        raise ErrorCatAPI(
+            "The Cat API did not return any available breeds."
+            if es_en
+            else "The Cat API no devolvió razas disponibles."
+        )
 
     # La API a veces repite razas con distinto id (p. ej. "Chausie"): nos
     # quedamos con una sola entrada, priorizando la que tiene imagen propia.
@@ -437,19 +492,19 @@ async def obtener_catalogo(forzar_recarga: bool = False) -> list[dict]:
     return catalogo
 
 
-async def listar_razas(limite: int) -> tuple[int, list[dict]]:
+async def listar_razas(limite: int, lang: str = "es") -> tuple[int, list[dict]]:
     """Catálogo inicial ordenado alfabéticamente."""
-    catalogo = await obtener_catalogo()
+    catalogo = await obtener_catalogo(lang=lang)
     ordenadas = sorted(catalogo, key=lambda raza: (raza["_nombre"], raza["id"]))
-    return len(ordenadas), ordenadas[:limite]
+    return len(ordenadas), [_aplicar_defaults(r, lang) for r in ordenadas[:limite]]
 
 
-async def buscar_razas(consulta: str, limite: int) -> tuple[int, list[dict]]:
+async def buscar_razas(consulta: str, limite: int, lang: str = "es") -> tuple[int, list[dict]]:
     """Busca razas por nombre, origen, temperamento, grupo o descripción.
 
     Devuelve (total_de_coincidencias, mejores_resultados).
     """
-    catalogo = await obtener_catalogo()
+    catalogo = await obtener_catalogo(lang=lang)
     grupos = _grupos_de_busqueda(consulta)
 
     coincidencias: list[tuple[int, dict]] = []
@@ -459,4 +514,4 @@ async def buscar_razas(consulta: str, limite: int) -> tuple[int, list[dict]]:
             coincidencias.append((puntaje, raza))
 
     coincidencias.sort(key=lambda item: (-item[0], item[1]["_nombre"], item[1]["id"]))
-    return len(coincidencias), [raza for _, raza in coincidencias[:limite]]
+    return len(coincidencias), [_aplicar_defaults(r, lang) for _, r in coincidencias[:limite]]

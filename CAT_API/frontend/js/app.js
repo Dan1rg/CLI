@@ -1,4 +1,4 @@
-    // =====================================================================
+// =====================================================================
     // Configuración
     // =====================================================================
     const PARAMETROS_URL = new URLSearchParams(window.location.search);
@@ -17,33 +17,33 @@
     const SLIDES_LOGIN = [
       {
         url: "https://cdn2.thecatapi.com/images/Pqtwt4FCq.jpg",
-        nombre: "Persa",
-        origen: "Irán (Persia)",
+        nombre: { es: "Persa", en: "Persian" },
+        origen: { es: "Irán (Persia)", en: "Iran (Persia)" },
       },
       {
         url: "https://cdn2.thecatapi.com/images/1TcC-kiI1.jpg",
-        nombre: "Korat",
-        origen: "Tailandia",
+        nombre: { es: "Korat", en: "Korat" },
+        origen: { es: "Tailandia", en: "Thailand" },
       },
       {
         url: "https://cdn2.thecatapi.com/images/KrDYENsA3.jpg",
-        nombre: "Dragon Li",
-        origen: "China",
+        nombre: { es: "Dragon Li", en: "Dragon Li" },
+        origen: { es: "China", en: "China" },
       },
       {
         url: "https://cdn2.thecatapi.com/images/NHiuHD4Ax.jpg",
-        nombre: "Van turco",
-        origen: "Turquía",
+        nombre: { es: "Van turco", en: "Turkish Van" },
+        origen: { es: "Turquía", en: "Turkey" },
       },
       {
         url: "https://cdn2.thecatapi.com/images/yLnM69IIz.jpg",
-        nombre: "Somalí",
-        origen: "Estados Unidos",
+        nombre: { es: "Somalí", en: "Somali" },
+        origen: { es: "Estados Unidos", en: "United States" },
       },
       {
         url: "https://cdn2.thecatapi.com/images/NZpO4pU56M.jpg",
-        nombre: "Bobtail de las Kuriles",
-        origen: "Rusia",
+        nombre: { es: "Bobtail de las Kuriles", en: "Kurilian Bobtail" },
+        origen: { es: "Rusia", en: "Russia" },
       },
     ];
 
@@ -153,7 +153,9 @@
      * lanza { status, mensaje, catImageUrl } o el AbortError original.
      */
     async function peticion(ruta, { method = "GET", body = null, auth = true, signal } = {}) {
-      const headers = {};
+      const headers = {
+        "Accept-Language": localStorage.getItem("lang") || "es",
+      };
       if (body !== null) headers["Content-Type"] = "application/json";
       if (auth && estado.token) headers["Authorization"] = `Bearer ${estado.token}`;
 
@@ -169,7 +171,7 @@
         if (error && error.name === "AbortError") throw error;
         throw {
           status: 0,
-          mensaje: `No se pudo conectar con el servidor (${API_URL}). Verifica que FastAPI esté corriendo.`,
+          mensaje: t("err_server", { url: API_URL }),
           catImageUrl: null,
         };
       }
@@ -180,7 +182,7 @@
       if (!respuesta.ok) {
         throw {
           status: respuesta.status,
-          mensaje: datos.mensaje || datos.detail || `La solicitud falló (HTTP ${respuesta.status}).`,
+          mensaje: datos.mensaje || datos.detail || `HTTP ${respuesta.status}`,
           catImageUrl: datos.cat_image_url || null,
         };
       }
@@ -192,11 +194,12 @@
     // Slideshow decorativo de la pantalla de inicio de sesión
     // =====================================================================
     function actualizarTextoSlide(slide) {
+      const lang = localStorage.getItem("lang") || "es";
       slideNombre.style.opacity = "0";
       slideOrigen.style.opacity = "0";
       window.setTimeout(() => {
-        slideNombre.textContent = slide.nombre;
-        slideOrigen.textContent = slide.origen;
+        slideNombre.textContent = slide.nombre[lang] || slide.nombre.es;
+        slideOrigen.textContent = slide.origen[lang] || slide.origen.es;
         slideNombre.style.opacity = "1";
         slideOrigen.style.opacity = "1";
       }, 250);
@@ -365,8 +368,8 @@
       const coinciden = p1 === p2;
       coincidenciaMsg.hidden = false;
       coincidenciaMsg.textContent = coinciden
-        ? "✓ Las contraseñas coinciden"
-        : "✗ Las contraseñas no coinciden";
+        ? t("pass_match")
+        : t("pass_no_match");
       coincidenciaMsg.className = `coincidencia ${coinciden ? "ok" : "error"}`;
     }
 
@@ -388,7 +391,7 @@
     function mostrarVistaAuth() {
       vistaPrincipal.hidden = true;
       vistaAuth.hidden = false;
-      document.title = "Cat API · Iniciar sesión";
+      document.title = t("title_auth");
     }
 
     function cerrarSesion() {
@@ -417,7 +420,7 @@
       cerrarSesion();
       mostrarAlerta(
         "info",
-        error.mensaje || "Tu sesión expiró. Inicia sesión nuevamente.",
+        error.mensaje || t("err_session_expired"),
         error.catImageUrl
       );
     }
@@ -430,7 +433,7 @@
       const email = loginEmail.value.trim();
       const password = loginPassword.value;
 
-      bloquearBoton(btnLogin, true, "Ingresando…");
+      bloquearBoton(btnLogin, true, t("btn_login_loading"));
       try {
         const datos = await peticion("/login", {
           method: "POST",
@@ -441,9 +444,9 @@
         loginPassword.value = "";
         entrarAVistaPrincipal();
       } catch (error) {
-        mostrarAlerta("error", error.mensaje || "No se pudo iniciar sesión.", error.catImageUrl);
+        mostrarAlerta("error", error.mensaje || t("err_login"), error.catImageUrl);
       } finally {
-        bloquearBoton(btnLogin, false, "Iniciar sesión");
+        bloquearBoton(btnLogin, false, t("btn_login"));
       }
     });
 
@@ -461,17 +464,17 @@
       };
 
       if (!passwordEsValida(payload.password)) {
-        mostrarAlerta("error", "La contraseña no cumple todas las reglas de seguridad.");
+        mostrarAlerta("error", t("err_pass_rules"));
         regPassword.focus();
         return;
       }
       if (payload.password !== payload.confirmar_password) {
-        mostrarAlerta("error", "Las contraseñas no coinciden.");
+        mostrarAlerta("error", t("pass_no_match"));
         regConfirmar.focus();
         return;
       }
 
-      bloquearBoton(btnRegistro, true, "Creando cuenta…");
+      bloquearBoton(btnRegistro, true, t("btn_register_loading"));
       try {
         const datos = await peticion("/register", {
           method: "POST",
@@ -487,14 +490,14 @@
         activarPestana("login", { limpiarAlerta: false, enfocar: false });
         mostrarAlerta(
           "exito",
-          `${datos.mensaje} Ya puedes iniciar sesión.`,
+          `${datos.mensaje}`,
           datos.cat_image_url
         );
         loginPassword.focus();
       } catch (error) {
-        mostrarAlerta("error", error.mensaje || "No se pudo completar el registro.", error.catImageUrl);
+        mostrarAlerta("error", error.mensaje || t("err_register"), error.catImageUrl);
       } finally {
-        bloquearBoton(btnRegistro, false, "Crear cuenta");
+        bloquearBoton(btnRegistro, false, t("btn_register"));
       }
     });
 
@@ -510,7 +513,7 @@
     function entrarAVistaPrincipal() {
       vistaAuth.hidden = true;
       vistaPrincipal.hidden = false;
-      document.title = "Cat API · Buscador de razas";
+      document.title = t("title_main");
 
       const usuario = estado.usuario || {};
       const nombreCompleto = `${usuario.nombre || ""} ${usuario.apellido || ""}`.trim();
@@ -548,8 +551,8 @@
       estadoVacio.hidden = true;
       estadoError.hidden = true;
       resumenResultados.textContent = consulta
-        ? `Buscando coincidencias para “${consulta}”…`
-        : "Cargando razas destacadas…";
+        ? t("loading_search", { q: consulta })
+        : t("loading_catalog");
     }
 
     function mostrarEstadoVacio({ titulo, texto, ayuda = "" }) {
@@ -566,8 +569,8 @@
       gridRazas.replaceChildren();
       estadoVacio.hidden = true;
       estadoError.hidden = false;
-      estadoErrorTexto.textContent = mensaje || "Ocurrió un error inesperado.";
-      resumenResultados.textContent = "No se pudieron obtener los datos.";
+      estadoErrorTexto.textContent = mensaje || t("err_unexpected");
+      resumenResultados.textContent = t("err_load");
       estado.reintentar = accionReintentar;
     }
 
@@ -577,8 +580,8 @@
 
     function formatearVida(valor) {
       const texto = String(valor || "").trim();
-      if (!texto || /^sin/i.test(texto)) return "Sin datos";
-      return `${texto} años`;
+      if (!texto || /^sin/i.test(texto)) return t("no_data");
+      return t("years", { v: texto });
     }
 
     function esUrlSegura(url) {
@@ -600,7 +603,7 @@
       const marcador = document.createElement("div");
       marcador.className = "raza-imagen raza-imagen-ausente";
       marcador.setAttribute("role", "img");
-      marcador.setAttribute("aria-label", `No hay imagen descriptiva disponible para ${raza.nombre}`);
+      marcador.setAttribute("aria-label", `${t("no_img")} (${raza.nombre})`);
 
       const icono = document.createElement("span");
       icono.className = "raza-imagen-icono";
@@ -608,7 +611,7 @@
       icono.textContent = "🐾";
 
       const texto = document.createElement("span");
-      texto.textContent = "No hay imagen descriptiva disponible";
+      texto.textContent = t("no_img");
 
       marcador.append(icono, texto);
       return marcador;
@@ -618,7 +621,7 @@
       const tarjeta = document.createElement("article");
       tarjeta.className = "tarjeta-raza";
 
-      // Imagen de la raza o marcador "No hay imagen descriptiva disponible".
+      // Imagen de la raza o marcador si no hay imagen disponible.
       const contenedorImagen = document.createElement("div");
       contenedorImagen.className = "raza-imagen-contenedor";
 
@@ -627,7 +630,7 @@
         imagen.className = "raza-imagen";
         imagen.loading = "lazy";
         imagen.decoding = "async";
-        imagen.alt = `Gato de raza ${raza.nombre}`;
+        imagen.alt = raza.nombre;
         imagen.addEventListener("error", () => {
           imagen.replaceWith(crearMarcadorImagen(raza));
         });
@@ -678,14 +681,14 @@
 
       const descripcion = document.createElement("p");
       descripcion.className = "raza-descripcion";
-      descripcion.textContent = raza.descripcion || "Sin descripción disponible.";
+      descripcion.textContent = raza.descripcion || t("no_desc");
       cuerpo.appendChild(descripcion);
 
       const datos = document.createElement("dl");
       datos.className = "raza-datos";
-      agregarDato(datos, "Esperanza de vida", formatearVida(raza.esperanza_vida));
-      if (raza.peso_metrico) agregarDato(datos, "Peso", `${raza.peso_metrico} kg`);
-      agregarDato(datos, "Grupo", raza.grupo);
+      agregarDato(datos, t("lbl_lifespan"), formatearVida(raza.esperanza_vida));
+      if (raza.peso_metrico) agregarDato(datos, t("lbl_weight"), `${raza.peso_metrico} kg`);
+      agregarDato(datos, t("lbl_group"), raza.grupo);
       cuerpo.appendChild(datos);
 
       if (esUrlSegura(raza.wikipedia_url)) {
@@ -694,7 +697,7 @@
         enlace.href = raza.wikipedia_url;
         enlace.target = "_blank";
         enlace.rel = "noopener noreferrer";
-        enlace.textContent = "Más información en Wikipedia ↗";
+        enlace.textContent = t("more_wiki");
         cuerpo.appendChild(enlace);
       }
 
@@ -711,18 +714,18 @@
       if (resultados.length === 0) {
         gridRazas.replaceChildren();
         if (consulta) {
-          resumenResultados.textContent = `0 coincidencias para “${consulta}”`;
+          resumenResultados.textContent = `0 ${t("match_other")} “${consulta}”`;
           mostrarEstadoVacio({
-            titulo: "Sin resultados",
-            texto: `No encontramos razas para “${consulta}”.`,
-            ayuda: "Prueba con un nombre (Siamés, Persa), un país (Egipto, Rusia) o un temperamento (juguetón, tranquilo).",
+            titulo: t("empty_title"),
+            texto: t("empty_text", { q: consulta }),
+            ayuda: t("empty_help"),
           });
         } else {
-          resumenResultados.textContent = "No hay razas disponibles.";
+          resumenResultados.textContent = t("empty_data_text");
           mostrarEstadoVacio({
-            titulo: "Sin datos",
-            texto: "The Cat API no devolvió razas en este momento.",
-            ayuda: "Intenta recargar la página en unos segundos.",
+            titulo: t("empty_data_title"),
+            texto: t("empty_data_text"),
+            ayuda: t("empty_data_help"),
           });
         }
         return;
@@ -735,23 +738,30 @@
       gridRazas.replaceChildren(fragmento);
 
       if (consulta) {
-        const etiqueta = datos.total === 1 ? "coincidencia" : "coincidencias";
-        resumenResultados.textContent =
-          `Mostrando ${resultados.length} de ${datos.total} ${etiqueta} para “${consulta}” · Fuente: ${datos.fuente || "The Cat API"}`;
+        const label = datos.total === 1 ? t("match_one") : t("match_other");
+        resumenResultados.textContent = t("summary_search", {
+          n: resultados.length,
+          total: datos.total,
+          label,
+          q: consulta,
+          source: datos.fuente || "The Cat API",
+        });
       } else {
-        resumenResultados.textContent =
-          `Razas destacadas: ${resultados.length} de ${datos.total} · Escribe arriba para buscar entre todas en tiempo real.`;
+        resumenResultados.textContent = t("summary_catalog", {
+          n: resultados.length,
+          total: datos.total,
+        });
       }
     }
 
     function mostrarSugerenciaCorta() {
       abortarPeticion();
       gridRazas.replaceChildren();
-      resumenResultados.textContent = "Escribe al menos 2 letras para buscar.";
+      resumenResultados.textContent = t("short_query_summary");
       mostrarEstadoVacio({
-        titulo: "Sigue escribiendo…",
-        texto: "Escribe al menos 2 letras para buscar razas en tiempo real.",
-        ayuda: "Puedes buscar por nombre, país de origen o temperamento.",
+        titulo: t("short_query_title"),
+        texto: t("short_query_summary"),
+        ayuda: t("short_query_help"),
       });
     }
 
@@ -909,7 +919,7 @@
         borrarToken();
         mostrarVistaAuth();
         if (error.status === 401) {
-          mostrarAlerta("info", error.mensaje || "Tu sesión expiró. Inicia sesión nuevamente.");
+          mostrarAlerta("info", error.mensaje || t("err_session_expired"));
         } else if (error.status === 0) {
           mostrarAlerta("error", error.mensaje);
         }
@@ -917,3 +927,21 @@
     }
 
     iniciar();
+
+    
+
+    // Actualiza textos dinámicos y slideshow al cambiar entre ES / EN en vivo
+    window.addEventListener("idiomaCambiado", () => {
+      document.title = vistaPrincipal.hidden ? t("title_auth") : t("title_main");
+      ocultarAlerta();
+      actualizarCoincidencia();
+      if (!vistaAuth.hidden && SLIDES_LOGIN[slideshow.indice]) {
+        actualizarTextoSlide(SLIDES_LOGIN[slideshow.indice]);
+      }
+      if (!vistaPrincipal.hidden) {
+        const q = inputBusqueda.value.trim();
+        if (q.length >= 2) ejecutarBusqueda(q);
+        else if (q.length === 0) cargarCatalogo();
+        else mostrarSugerenciaCorta();
+      }
+    });

@@ -1,4 +1,4 @@
-    html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; }
 
     :root {
       --fondo: #f5f5f7;
@@ -437,6 +437,27 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    /* Botón de idioma dentro de la barra superior oscura */
+    .barra-superior button[data-lang-toggle],
+    .barra-superior .btn-idioma,
+    .barra-superior #btn-idioma {
+      padding: 0.65em 1.05em;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: clamp(0.84rem, 0.78vw, 1.2rem);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .barra-superior button[data-lang-toggle]:hover,
+    .barra-superior .btn-idioma:hover,
+    .barra-superior #btn-idioma:hover {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.48);
     }
 
     .btn-salir {
@@ -1297,7 +1318,10 @@
       .barra-marca .logo { width: 36px; height: 36px; font-size: 1.1rem; border-radius: 11px; }
       .usuario-texto { display: none; }
       .usuario { gap: 8px; }
-      .btn-salir { padding: 8px 12px; font-size: 0.8rem; }
+      .btn-salir,
+      .barra-superior button[data-lang-toggle],
+      .barra-superior .btn-idioma,
+      .barra-superior #btn-idioma { padding: 8px 12px; font-size: 0.8rem; }
       .btn-secundario { padding: 8px 11px; white-space: nowrap; }
       .card-auth { padding: 26px 20px 30px; }
       .auth-visual { height: 190px; min-height: 190px; }

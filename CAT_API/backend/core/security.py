@@ -36,19 +36,24 @@ def crear_access_token(data: dict) -> str:
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def decodificar_access_token(token: str) -> dict:
+def decodificar_access_token(token: str, lang: str = "es") -> dict:
     """Valida la firma y la expiración del JWT y devuelve su payload."""
+    es_en = lang == "en"
     try:
         return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=401,
-            detail="Tu sesión expiró. Inicia sesión nuevamente.",
+            detail=(
+                "Your session expired. Please sign in again."
+                if es_en
+                else "Tu sesión expiró. Inicia sesión nuevamente."
+            ),
             headers={"WWW-Authenticate": "Bearer"},
         )
     except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=401,
-            detail="Token de acceso inválido.",
+            detail="Invalid access token." if es_en else "Token de acceso inválido.",
             headers={"WWW-Authenticate": "Bearer"},
         )
